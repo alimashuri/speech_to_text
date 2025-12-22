@@ -1,5 +1,7 @@
-import Speech
 import CwlCatchException
+
+import Speech
+
 import os.log
 
 #if os(OSX)
@@ -10,7 +12,6 @@ import os.log
   import Flutter
   import UIKit
 #endif
-
 public enum SwiftSpeechToTextMethods: String {
   case has_permission
   case initialize
@@ -20,14 +21,12 @@ public enum SwiftSpeechToTextMethods: String {
   case locales
   case unknown  // just for testing
 }
-
 public enum SwiftSpeechToTextCallbackMethods: String {
   case textRecognition
   case notifyStatus
   case notifyError
   case soundLevelChange
 }
-
 public enum SpeechToTextStatus: String {
   case listening
   case notListening
@@ -36,46 +35,38 @@ public enum SpeechToTextStatus: String {
   case done
   case doneNoResult
 }
-
 public enum SpeechToTextErrors: String {
   case onDeviceError
   case noRecognizerError
   case listenFailedError
   case missingOrInvalidArg
 }
-
 public enum ListenMode: Int {
   case deviceDefault = 0
   case dictation = 1
   case search = 2
   case confirmation = 3
 }
-
 public enum ResultType: Int {
   case partial = 0
   case finalResult = 2
 }
-
 struct SpeechRecognitionWords: Codable {
   let recognizedWords: String
   let recognizedPhrases: [String]?
   let confidence: Decimal
 }
-
 struct SpeechRecognitionResult: Codable {
   let alternates: [SpeechRecognitionWords]
   let resultType: Int
 }
-
 struct SpeechRecognitionError: Codable {
   let errorMsg: String
   let permanent: Bool
 }
-
 enum SpeechToTextError: Error {
   case runtimeError(String)
 }
-
 @available(iOS 10.0, macOS 10.15, *)
 public class SpeechToTextPlugin: NSObject, FlutterPlugin {
   private var channel: FlutterMethodChannel
@@ -101,7 +92,7 @@ public class SpeechToTextPlugin: NSObject, FlutterPlugin {
   private var listening = false
   private var stopping = false
   private var audioEngine: AVAudioEngine?
-  private var inputNode: AVAudioInputNode?
+  // private var inputNode: AVAudioInputNode?
   private var aggregateResults: SpeechResultAggregator = SpeechResultAggregator()
   private let jsonEncoder = JSONEncoder()
   private let busForNodeTap = 0
@@ -135,13 +126,13 @@ public class SpeechToTextPlugin: NSObject, FlutterPlugin {
     case SwiftSpeechToTextMethods.has_permission.rawValue:
       hasPermission(result)
     case SwiftSpeechToTextMethods.initialize.rawValue:
-        if #available(iOS 13.0, *) {
-            Task {
-                initialize(result)
-            }
-        } else {
-            initialize(result)
+      if #available(iOS 13.0, *) {
+        Task {
+          initialize(result)
         }
+      } else {
+        initialize(result)
+      }
     case SwiftSpeechToTextMethods.listen.rawValue:
       guard let argsArr = call.arguments as? [String: AnyObject],
         let partialResults = argsArr["partialResults"] as? Bool,
@@ -175,50 +166,46 @@ public class SpeechToTextPlugin: NSObject, FlutterPlugin {
         }
         return
       }
-        if #available(iOS 13.0, *) {
-            let capturedLocaleStr = localeStr
-            let capturedPartialResults = partialResults
-            let capturedOnDevice = onDevice
-            let capturedListenMode = listenMode
-            let capturedSampleRate = sampleRate
-            let capturedAutoPunctuation = autoPunctuation
-            let capturedEnableHaptics = enableHaptics
-            Task {
-                listenForSpeech(
-                    result, localeStr: capturedLocaleStr, partialResults: capturedPartialResults, onDevice: capturedOnDevice,
-                    listenMode: capturedListenMode, sampleRate: capturedSampleRate, autoPunctuation: capturedAutoPunctuation,
-                    enableHaptics: capturedEnableHaptics)
-            }
-        } else {
-            listenForSpeech(
-                result, localeStr: localeStr, partialResults: partialResults, onDevice: onDevice,
-                listenMode: listenMode, sampleRate: sampleRate, autoPunctuation: autoPunctuation,
-                enableHaptics: enableHaptics)
-        }
+      let capturedLocaleStr = localeStr
+      let capturedPartialResults = partialResults
+      let capturedOnDevice = onDevice
+      let capturedListenMode = listenMode
+      let capturedSampleRate = sampleRate
+      let capturedAutoPunctuation = autoPunctuation
+      let capturedEnableHaptics = enableHaptics
+      Task { @MainActor in
+        listenForSpeech(
+          result, localeStr: capturedLocaleStr, partialResults: capturedPartialResults,
+          onDevice: capturedOnDevice,
+          listenMode: capturedListenMode, sampleRate: capturedSampleRate,
+          autoPunctuation: capturedAutoPunctuation,
+          enableHaptics: capturedEnableHaptics)
+      }
+
     case SwiftSpeechToTextMethods.stop.rawValue:
-        if #available(iOS 13.0, *) {
-            Task {
-                stopSpeech(result)
-            }
-        } else {
-            stopSpeech(result)
+      if #available(iOS 13.0, *) {
+        Task {
+          stopSpeech(result)
         }
+      } else {
+        stopSpeech(result)
+      }
     case SwiftSpeechToTextMethods.cancel.rawValue:
-        if #available(iOS 13.0, *) {
-            Task {
-                cancelSpeech(result)
-            }
-        } else {
-            cancelSpeech(result)
+      if #available(iOS 13.0, *) {
+        Task {
+          cancelSpeech(result)
         }
+      } else {
+        cancelSpeech(result)
+      }
     case SwiftSpeechToTextMethods.locales.rawValue:
-        if #available(iOS 13.0, *) {
-            Task {
-                locales(result)
-            }
-        } else {
-            locales(result)
+      if #available(iOS 13.0, *) {
+        Task {
+          locales(result)
         }
+      } else {
+        locales(result)
+      }
     default:
       os_log("Unrecognized method: %{PUBLIC}@", log: pluginLog, type: .error, call.method)
       DispatchQueue.main.async {
@@ -305,7 +292,7 @@ public class SpeechToTextPlugin: NSObject, FlutterPlugin {
     guard !soundKey.isEmpty else {
       return player
     }
-    
+
     if let soundPath = Bundle.main.path(forResource: soundKey, ofType: nil) {
       let soundUrl = URL(fileURLWithPath: soundPath)
       do {
@@ -355,14 +342,15 @@ public class SpeechToTextPlugin: NSObject, FlutterPlugin {
     sendBoolResult(true, result)
   }
 
+  @MainActor
   private func initAudioEngine(_ result: @escaping FlutterResult) -> Bool {
     audioEngine = AVAudioEngine()
-    inputNode = audioEngine?.inputNode
-    if inputNode == nil {
-      os_log("Error no input node", log: pluginLog, type: .error)
+    guard audioEngine != nil else {
+      os_log("Error creating audio engine", log: pluginLog, type: .error)
       sendBoolResult(false, result)
+      return false
     }
-    return inputNode != nil
+    return true
   }
 
   private func setupRecognizerForLocale(locale: Locale) {
@@ -391,13 +379,17 @@ public class SpeechToTextPlugin: NSObject, FlutterPlugin {
     self.currentTask?.finish()
     if let sound = successSound {
       onPlayEnd = { () -> Void in
-        self.stopCurrentListen()
+        Task { @MainActor in
+          self.stopCurrentListen()
+        }
         self.sendBoolResult(true, result)
         return
       }
       sound.play()
     } else {
-      stopCurrentListen()
+      Task { @MainActor in
+        stopCurrentListen()
+      }
       sendBoolResult(true, result)
     }
   }
@@ -412,13 +404,17 @@ public class SpeechToTextPlugin: NSObject, FlutterPlugin {
     self.currentTask?.cancel()
     if let sound = cancelSound {
       onPlayEnd = { () -> Void in
-        self.stopCurrentListen()
+        Task { @MainActor in
+          self.stopCurrentListen()
+        }
         self.sendBoolResult(true, result)
         return
       }
       sound.play()
     } else {
-      stopCurrentListen()
+      Task { @MainActor in
+        stopCurrentListen()
+      }
       sendBoolResult(true, result)
     }
   }
@@ -429,209 +425,144 @@ public class SpeechToTextPlugin: NSObject, FlutterPlugin {
     listeningSound?.stop()
   }
 
+  @MainActor
   private func stopCurrentListen() {
-    self.currentRequest?.endAudio()
-    stopAllPlayers()
-    do {
-      try catchExceptionAsError {
-        self.audioEngine?.stop()
-      }
-    } catch {
-      os_log(
-        "Error stopping engine: %{PUBLIC}@", log: pluginLog, type: .error,
-        error.localizedDescription)
-    }
-    do {
-      try catchExceptionAsError {
-        self.inputNode?.removeTap(onBus: self.busForNodeTap)
-      }
-    } catch {
-      os_log(
-        "Error removing trap: %{PUBLIC}@", log: pluginLog, type: .error, error.localizedDescription)
-    }
-    #if os(iOS)
-      do {
-        if let rememberedAudioCategory = rememberedAudioCategory,
-          let rememberedAudioCategoryOptions = rememberedAudioCategoryOptions
-        {
-          try self.audioSession.setCategory(
-            rememberedAudioCategory, options: rememberedAudioCategoryOptions)
-        }
-      } catch {
-        os_log(
-          "Error stopping listen: %{PUBLIC}@", log: pluginLog, type: .error,
-          error.localizedDescription)
-      }
-      do {
-        try self.audioSession.setActive(false, options: .notifyOthersOnDeactivation)
-      } catch {
-        os_log(
-          "Error deactivation: %{PUBLIC}@", log: pluginLog, type: .info, error.localizedDescription)
-      }
 
-    #endif
-    self.invokeFlutter(
-      SwiftSpeechToTextCallbackMethods.notifyStatus, arguments: SpeechToTextStatus.done.rawValue)
+    currentRequest?.endAudio()
 
+    if let engine = audioEngine {
+      let inputNode = engine.inputNode
+      inputNode.removeTap(onBus: 0)
+      engine.stop()
+    }
+
+    audioEngine = nil
     currentRequest = nil
     currentTask = nil
-    onPlayEnd = nil
+
+    #if os(iOS)
+      do {
+        if let cat = rememberedAudioCategory,
+          let opts = rememberedAudioCategoryOptions
+        {
+          try audioSession.setCategory(cat, options: opts)
+        }
+        try audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+      } catch {
+        os_log("AudioSession restore error", log: pluginLog, type: .error)
+      }
+    #endif
+
     listening = false
     stopping = false
+    onPlayEnd = nil
+
+    invokeFlutter(
+      SwiftSpeechToTextCallbackMethods.notifyStatus,
+      arguments: SpeechToTextStatus.done.rawValue
+    )
   }
 
+  @MainActor
   private func listenForSpeech(
-    _ result: @escaping FlutterResult, localeStr: String?, partialResults: Bool,
-    onDevice: Bool, listenMode: ListenMode, sampleRate: Int, autoPunctuation: Bool,
+    _ result: @escaping FlutterResult,
+    localeStr: String?,
+    partialResults: Bool,
+    onDevice: Bool,
+    listenMode: ListenMode,
+    sampleRate: Int,
+    autoPunctuation: Bool,
     enableHaptics: Bool
   ) {
-    if nil != currentTask || listening {
+
+    if currentTask != nil || listening {
       sendBoolResult(false, result)
       return
     }
+
     do {
-      //    let inErrorTest = true
       failedListen = false
       stopping = false
       returnPartialResults = partialResults
       aggregateResults = SpeechResultAggregator()
+
       setupRecognizerForLocale(locale: getLocale(localeStr))
-      guard let localRecognizer = recognizer else {
-        result(
-          FlutterError(
-            code: SpeechToTextErrors.noRecognizerError.rawValue,
-            message: "Failed to create speech recognizer",
-            details: nil))
-        return
-      }
-      if onDevice {
-        if #available(iOS 13.0, *), !localRecognizer.supportsOnDeviceRecognition {
-          result(
-            FlutterError(
-              code: SpeechToTextErrors.onDeviceError.rawValue,
-              message: "on device recognition is not supported on this device",
-              details: nil))
-        }
+      guard let recognizer = recognizer else {
+        throw SpeechToTextError.runtimeError("No recognizer")
       }
 
       #if os(iOS)
-        rememberedAudioCategory = self.audioSession.category
-        rememberedAudioCategoryOptions = self.audioSession.categoryOptions
-        try self.audioSession.setCategory(
-          AVAudioSession.Category.playAndRecord,
-          options: [.defaultToSpeaker, .allowBluetooth, .allowBluetoothA2DP, .mixWithOthers])
-        //            try self.audioSession.setMode(AVAudioSession.Mode.measurement)
+        rememberedAudioCategory = audioSession.category
+        rememberedAudioCategoryOptions = audioSession.categoryOptions
+        try audioSession.setCategory(
+          .playAndRecord,
+          options: [.defaultToSpeaker, .allowBluetoothHFP, .allowBluetoothA2DP, .mixWithOthers]
+        )
         if sampleRate > 0 {
-          try self.audioSession.setPreferredSampleRate(Double(sampleRate))
+          try audioSession.setPreferredSampleRate(Double(sampleRate))
         }
-        try self.audioSession.setMode(AVAudioSession.Mode.default)
-        try self.audioSession.setActive(true, options: .notifyOthersOnDeactivation)
-        if #available(iOS 13.0, *) {
-          try self.audioSession.setAllowHapticsAndSystemSoundsDuringRecording(enableHaptics)
-        }
+        try audioSession.setActive(true)
       #endif
-      if let sound = listeningSound {
-        self.onPlayEnd = { () -> Void in
-          if !self.failedListen {
-            self.listening = true
-            self.invokeFlutter(
-              SwiftSpeechToTextCallbackMethods.notifyStatus,
-              arguments: SpeechToTextStatus.listening.rawValue)
 
-          }
-        }
-        sound.play()
+      if !initAudioEngine(result) { return }
+
+      guard let engine = audioEngine else { return }
+      let inputNode = engine.inputNode
+
+      let inputFormat = inputNode.inputFormat(forBus: 0)
+      if inputFormat.channelCount == 0 {
+        throw SpeechToTextError.runtimeError("No audio input channels")
       }
-      if !initAudioEngine(result) {
-        return
-      }
-      if inputNode?.inputFormat(forBus: 0).channelCount == 0 {
-        throw SpeechToTextError.runtimeError("Not enough available inputs.")
-      }
-      self.currentRequest = SFSpeechAudioBufferRecognitionRequest()
-      guard let currentRequest = self.currentRequest else {
-        sendBoolResult(false, result)
-        return
-      }
-      currentRequest.shouldReportPartialResults = true
+
+      currentRequest = SFSpeechAudioBufferRecognitionRequest()
+      guard let request = currentRequest else { return }
+
+      request.shouldReportPartialResults = true
       if #available(iOS 13.0, *), onDevice {
-        currentRequest.requiresOnDeviceRecognition = true
+        request.requiresOnDeviceRecognition = true
       }
+
       switch listenMode {
-      case ListenMode.dictation:
-        currentRequest.taskHint = SFSpeechRecognitionTaskHint.dictation
-        break
-      case ListenMode.search:
-        currentRequest.taskHint = SFSpeechRecognitionTaskHint.search
-        break
-      case ListenMode.confirmation:
-        currentRequest.taskHint = SFSpeechRecognitionTaskHint.confirmation
-        break
-      default:
-        break
+      case .dictation: request.taskHint = .dictation
+      case .search: request.taskHint = .search
+      case .confirmation: request.taskHint = .confirmation
+      default: break
       }
-      if #available(iOS 16.0, macOS 13, *) {
-        currentRequest.addsPunctuation = autoPunctuation
+
+      if #available(iOS 16.0, *) {
+        request.addsPunctuation = autoPunctuation
       }
-      self.currentTask = self.recognizer?.recognitionTask(with: currentRequest, delegate: self)
-      let recordingFormat = inputNode?.outputFormat(forBus: self.busForNodeTap)
-      var fmt: AVAudioFormat!
-      #if os(iOS)
 
-        let theSampleRate = audioSession.sampleRate
+      currentTask = recognizer.recognitionTask(with: request, delegate: self)
 
-        fmt = AVAudioFormat(
-          commonFormat: recordingFormat!.commonFormat, sampleRate: theSampleRate,
-          channels: recordingFormat!.channelCount, interleaved: recordingFormat!.isInterleaved)
+      let recordingFormat = inputNode.outputFormat(forBus: 0)
 
-      #else
-        let bus = 0
-        fmt = self.inputNode?.inputFormat(forBus: bus)
-
-      #endif
-      try catchExceptionAsError {
-        self.inputNode?.installTap(
-          onBus: self.busForNodeTap, bufferSize: self.speechBufferSize, format: fmt
-        ) { (buffer: AVAudioPCMBuffer, when: AVAudioTime) in
-          currentRequest.append(buffer)
-          self.updateSoundLevel(buffer: buffer)
-        }
+      inputNode.installTap(
+        onBus: 0,
+        bufferSize: speechBufferSize,
+        format: recordingFormat
+      ) { [weak self] buffer, _ in
+        guard let self = self else { return }
+        request.append(buffer)
+        self.updateSoundLevel(buffer: buffer)
       }
-      //    if ( inErrorTest ){
-      //        throw SpeechToTextError.runtimeError("for testing only")
-      //    }
-      self.audioEngine?.prepare()
-      try self.audioEngine?.start()
-      if nil == listeningSound {
-        listening = true
-        self.invokeFlutter(
-          SwiftSpeechToTextCallbackMethods.notifyStatus,
-          arguments: SpeechToTextStatus.listening.rawValue)
-      }
+
+      engine.prepare()
+      try engine.start()
+
+      listening = true
+      invokeFlutter(
+        SwiftSpeechToTextCallbackMethods.notifyStatus,
+        arguments: SpeechToTextStatus.listening.rawValue
+      )
+
       sendBoolResult(true, result)
+
     } catch {
       failedListen = true
-      os_log(
-        "Error starting listen: %{PUBLIC}@", log: pluginLog, type: .error,
-        error.localizedDescription)
-      self.invokeFlutter(
-        SwiftSpeechToTextCallbackMethods.notifyStatus,
-        arguments: SpeechToTextStatus.notListening.rawValue)
+      os_log("Listen error: %{PUBLIC}@", log: pluginLog, type: .error, error.localizedDescription)
       stopCurrentListen()
       sendBoolResult(false, result)
-      // ensure the not listening signal is sent in the error case
-      let speechError = SpeechRecognitionError(errorMsg: "error_listen_failed", permanent: true)
-      do {
-        let errorResult = try jsonEncoder.encode(speechError)
-        invokeFlutter(
-          SwiftSpeechToTextCallbackMethods.notifyError,
-          arguments: String(data: errorResult, encoding: .utf8))
-        invokeFlutter(
-          SwiftSpeechToTextCallbackMethods.notifyStatus,
-          arguments: SpeechToTextStatus.doneNoResult.rawValue)
-      } catch {
-        os_log("Could not encode JSON", log: pluginLog, type: .error)
-      }
     }
   }
 
@@ -687,11 +618,12 @@ public class SpeechToTextPlugin: NSObject, FlutterPlugin {
     return idName
   }
 
-    private func handleResult(_ transcriptions: [SFTranscription], isFinal: Bool, maybeFinal: Bool) {
+  private func handleResult(_ transcriptions: [SFTranscription], isFinal: Bool, maybeFinal: Bool) {
     if !isFinal && !returnPartialResults {
       return
     }
-    aggregateResults = aggregateResults.addResult(transcriptions, isFinal: isFinal, maybeFinal: maybeFinal)
+    aggregateResults = aggregateResults.addResult(
+      transcriptions, isFinal: isFinal, maybeFinal: maybeFinal)
     let speechInfo = aggregateResults.results
     do {
       let speechMsg = try jsonEncoder.encode(speechInfo)
@@ -727,7 +659,6 @@ public class SpeechToTextPlugin: NSObject, FlutterPlugin {
   }
 
 }
-
 @available(iOS 10.0, macOS 10.15, *)
 extension SpeechToTextPlugin: SFSpeechRecognizerDelegate {
   public func speechRecognizer(
@@ -739,7 +670,6 @@ extension SpeechToTextPlugin: SFSpeechRecognizerDelegate {
     invokeFlutter(SwiftSpeechToTextCallbackMethods.notifyStatus, arguments: availability)
   }
 }
-
 @available(iOS 10.0, macOS 10.15, *)
 extension SpeechToTextPlugin: SFSpeechRecognitionTaskDelegate {
   public func speechRecognitionDidDetectSpeech(_ task: SFSpeechRecognitionTask) {
@@ -809,11 +739,15 @@ extension SpeechToTextPlugin: SFSpeechRecognitionTaskDelegate {
     if !stopping {
       if let sound = successfully ? successSound : cancelSound {
         onPlayEnd = { () -> Void in
-          self.stopCurrentListen()
+          Task { @MainActor in
+            self.stopCurrentListen()
+          }
         }
         sound.play()
       } else {
-        stopCurrentListen()
+        Task { @MainActor in
+          stopCurrentListen()
+        }
       }
     }
   }
@@ -823,7 +757,7 @@ extension SpeechToTextPlugin: SFSpeechRecognitionTaskDelegate {
   ) {
     os_log("HypothesizeTranscription", log: pluginLog, type: .debug)
     reportError(source: "HypothesizeTranscription", error: task.error)
-      handleResult([transcription], isFinal: false, maybeFinal: false)
+    handleResult([transcription], isFinal: false, maybeFinal: false)
   }
 
   public func speechRecognitionTask(
@@ -835,11 +769,11 @@ extension SpeechToTextPlugin: SFSpeechRecognitionTaskDelegate {
       "FinishRecognition %{PUBLIC}@", log: pluginLog, type: .debug,
       recognitionResult.isFinal.description)
     var pseudoFinal = false
-      if #available(iOS 14.0, macOS 13.0, *) {
-          pseudoFinal = recognitionResult.speechRecognitionMetadata != nil
-      }
+    if #available(iOS 14.0, macOS 13.0, *) {
+      pseudoFinal = recognitionResult.speechRecognitionMetadata != nil
+    }
     let isFinal = recognitionResult.isFinal
-      handleResult(recognitionResult.transcriptions, isFinal: isFinal, maybeFinal: pseudoFinal )
+    handleResult(recognitionResult.transcriptions, isFinal: isFinal, maybeFinal: pseudoFinal)
   }
 
   private func reportError(source: String, error: Error?) {
@@ -850,7 +784,6 @@ extension SpeechToTextPlugin: SFSpeechRecognitionTaskDelegate {
     }
   }
 }
-
 @available(iOS 10.0, macOS 10.15, *)
 extension SpeechToTextPlugin: AVAudioPlayerDelegate {
 
@@ -863,119 +796,128 @@ extension SpeechToTextPlugin: AVAudioPlayerDelegate {
     }
   }
 }
-
 @available(iOS 10.0, macOS 10.15, *)
 private class SpeechResultAggregator {
-    private var speechTranscriptions: [SFTranscription]
-    private var previousTranscriptions: [[SFTranscription]]
-    private let isFinal: Bool
-    private let interimFinal: Bool
-    
-    init() {
-        speechTranscriptions = []
-        previousTranscriptions = []
-        isFinal = false
-        interimFinal = false
-    }
-    
-    init( withTranscriptions: [SFTranscription], final: Bool, maybeFinal: Bool) {
-        speechTranscriptions = []
-        speechTranscriptions.append( contentsOf: withTranscriptions)
-        previousTranscriptions = []
-        isFinal = final
-        interimFinal = maybeFinal
-    }
-    
-    init( withTranscriptions: [SFTranscription], existingTranscriptions: [[SFTranscription]], final: Bool, maybeFinal: Bool) {
-        speechTranscriptions = []
-        speechTranscriptions.append( contentsOf: withTranscriptions)
-        previousTranscriptions = []
-        previousTranscriptions.append(contentsOf: existingTranscriptions)
-        isFinal = final
-        interimFinal = maybeFinal
-    }
-    
-    /// returns a new SpeechResultAggregator.
-    /// If the existing aggregator has no content then return a new aggregator with just the
-    /// new content. If the existing is not empty and keepPrevious is true then append the
-    /// current transcription to the previous transcriptions and then return a new aggregator
-    /// with that set of transcriptions and the new content.
-    public func addResult( _ newResult: [SFTranscription], isFinal: Bool, maybeFinal: Bool ) -> SpeechResultAggregator {
-        if isEmpty {
-            return SpeechResultAggregator(withTranscriptions: newResult, final: isFinal, maybeFinal:  interimFinal)
-        }
-        if !maybeFinal && interimFinal {
-            previousTranscriptions.append(speechTranscriptions)
-        }
-        return SpeechResultAggregator(withTranscriptions: newResult, existingTranscriptions: previousTranscriptions, final: isFinal, maybeFinal: maybeFinal)
-    }
-    
-    public var isEmpty: Bool {
-        get {
-            speechTranscriptions.isEmpty
-        }
-    }
-    
-    public var hasPreviousTranscriptions: Bool {
-        get {
-            return !previousTranscriptions.isEmpty
-        }
-    }
-    
-    /// If there are previous transcriptions then generate a new transcription and insert it as
-    /// the first entry in the returned results.
-    /// This behaviour was created to handle an apparent bug in the iOS speech
-    /// recognition API. When the speaker pauses for a few seconds the recognition
-    /// engine discards the previous transcriptions and returns a transcription
-    /// with just the words after the pause. This is a change in behaviour that
-    /// happened some time in iOS 17 or 18. This class tries to simulate the previous
-    /// behaviour of returning the complete transcription including the words before
-    /// and after the pause.
-    public var results: SpeechRecognitionResult {
-        var speechWords: [SpeechRecognitionWords] = []
-        if hasPreviousTranscriptions {
-            var lowestConfidence: Decimal = 1.0
-            var aggregatePhrase = ""
-            var recognizedPhrases: [String] = []
-            for previousTranscription in previousTranscriptions {
-                if let transcription = previousTranscription.first {
-                    recognizedPhrases.append(transcription.formattedString)
-                    lowestConfidence = min( lowestConfidence, confidenceIn(transcription))
-                    if aggregatePhrase.count > 0 && aggregatePhrase.last != " " {
-                        aggregatePhrase += " "
-                    }
-                    aggregatePhrase += transcription.formattedString
-                }
-            }
-            if let transcription = speechTranscriptions.first {
-                recognizedPhrases.append(transcription.formattedString)
-                lowestConfidence = min( lowestConfidence, confidenceIn(transcription))
-                if aggregatePhrase.count > 0 && aggregatePhrase.last != " " {
-                    aggregatePhrase += " "
-                }
-                aggregatePhrase += transcription.formattedString
-            }
-            speechWords.append(SpeechRecognitionWords(recognizedWords: aggregatePhrase, recognizedPhrases: recognizedPhrases, confidence: lowestConfidence))
-        }
-        for transcription in speechTranscriptions {
-            let words: SpeechRecognitionWords = SpeechRecognitionWords(
-                recognizedWords: transcription.formattedString, recognizedPhrases: nil, confidence: confidenceIn(transcription))
-            speechWords.append(words)
-        }
-        return SpeechRecognitionResult(alternates: speechWords, resultType: isFinal ? ResultType.finalResult.rawValue : ResultType.partial.rawValue )
+  private var speechTranscriptions: [SFTranscription]
+  private var previousTranscriptions: [[SFTranscription]]
+  private let isFinal: Bool
+  private let interimFinal: Bool
 
+  init() {
+    speechTranscriptions = []
+    previousTranscriptions = []
+    isFinal = false
+    interimFinal = false
+  }
+
+  init(withTranscriptions: [SFTranscription], final: Bool, maybeFinal: Bool) {
+    speechTranscriptions = []
+    speechTranscriptions.append(contentsOf: withTranscriptions)
+    previousTranscriptions = []
+    isFinal = final
+    interimFinal = maybeFinal
+  }
+
+  init(
+    withTranscriptions: [SFTranscription], existingTranscriptions: [[SFTranscription]], final: Bool,
+    maybeFinal: Bool
+  ) {
+    speechTranscriptions = []
+    speechTranscriptions.append(contentsOf: withTranscriptions)
+    previousTranscriptions = []
+    previousTranscriptions.append(contentsOf: existingTranscriptions)
+    isFinal = final
+    interimFinal = maybeFinal
+  }
+
+  /// returns a new SpeechResultAggregator.
+  /// If the existing aggregator has no content then return a new aggregator with just the
+  /// new content. If the existing is not empty and keepPrevious is true then append the
+  /// current transcription to the previous transcriptions and then return a new aggregator
+  /// with that set of transcriptions and the new content.
+  public func addResult(_ newResult: [SFTranscription], isFinal: Bool, maybeFinal: Bool)
+    -> SpeechResultAggregator
+  {
+    if isEmpty {
+      return SpeechResultAggregator(
+        withTranscriptions: newResult, final: isFinal, maybeFinal: interimFinal)
     }
-    
-    private func confidenceIn(_ transcription: SFTranscription) -> Decimal {
-      guard transcription.segments.count > 0 else {
-        return 0
-      }
-      var totalConfidence: Float = 0.0
-      for segment in transcription.segments {
-        totalConfidence += segment.confidence
-      }
-      let avgConfidence: Float = totalConfidence / Float(transcription.segments.count)
-      let confidence: Float = (avgConfidence * 1000).rounded() / 1000
-      return Decimal(string: String(describing: confidence))!
+    if !maybeFinal && interimFinal {
+      previousTranscriptions.append(speechTranscriptions)
     }
+    return SpeechResultAggregator(
+      withTranscriptions: newResult, existingTranscriptions: previousTranscriptions, final: isFinal,
+      maybeFinal: maybeFinal)
+  }
+
+  public var isEmpty: Bool {
+    speechTranscriptions.isEmpty
+  }
+
+  public var hasPreviousTranscriptions: Bool {
+    return !previousTranscriptions.isEmpty
+  }
+
+  /// If there are previous transcriptions then generate a new transcription and insert it as
+  /// the first entry in the returned results.
+  /// This behaviour was created to handle an apparent bug in the iOS speech
+  /// recognition API. When the speaker pauses for a few seconds the recognition
+  /// engine discards the previous transcriptions and returns a transcription
+  /// with just the words after the pause. This is a change in behaviour that
+  /// happened some time in iOS 17 or 18. This class tries to simulate the previous
+  /// behaviour of returning the complete transcription including the words before
+  /// and after the pause.
+  public var results: SpeechRecognitionResult {
+    var speechWords: [SpeechRecognitionWords] = []
+    if hasPreviousTranscriptions {
+      var lowestConfidence: Decimal = 1.0
+      var aggregatePhrase = ""
+      var recognizedPhrases: [String] = []
+      for previousTranscription in previousTranscriptions {
+        if let transcription = previousTranscription.first {
+          recognizedPhrases.append(transcription.formattedString)
+          lowestConfidence = min(lowestConfidence, confidenceIn(transcription))
+          if aggregatePhrase.count > 0 && aggregatePhrase.last != " " {
+            aggregatePhrase += " "
+          }
+          aggregatePhrase += transcription.formattedString
+        }
+      }
+      if let transcription = speechTranscriptions.first {
+        recognizedPhrases.append(transcription.formattedString)
+        lowestConfidence = min(lowestConfidence, confidenceIn(transcription))
+        if aggregatePhrase.count > 0 && aggregatePhrase.last != " " {
+          aggregatePhrase += " "
+        }
+        aggregatePhrase += transcription.formattedString
+      }
+      speechWords.append(
+        SpeechRecognitionWords(
+          recognizedWords: aggregatePhrase, recognizedPhrases: recognizedPhrases,
+          confidence: lowestConfidence))
+    }
+    for transcription in speechTranscriptions {
+      let words: SpeechRecognitionWords = SpeechRecognitionWords(
+        recognizedWords: transcription.formattedString, recognizedPhrases: nil,
+        confidence: confidenceIn(transcription))
+      speechWords.append(words)
+    }
+    return SpeechRecognitionResult(
+      alternates: speechWords,
+      resultType: isFinal ? ResultType.finalResult.rawValue : ResultType.partial.rawValue)
+
+  }
+
+  private func confidenceIn(_ transcription: SFTranscription) -> Decimal {
+    guard transcription.segments.count > 0 else {
+      return 0
+    }
+    var totalConfidence: Float = 0.0
+    for segment in transcription.segments {
+      totalConfidence += segment.confidence
+    }
+    let avgConfidence: Float = totalConfidence / Float(transcription.segments.count)
+    let confidence: Float = (avgConfidence * 1000).rounded() / 1000
+    return Decimal(string: String(describing: confidence))!
+  }
 }
